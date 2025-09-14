@@ -1,0 +1,21 @@
+# Vulnerable Packages List
+# This file contains packages known to have security vulnerabilities
+# Used by the Nix Environment Manager for security auditing
+# 
+# Format: One package name per line
+# Comments start with #
+# Empty lines are ignored
+#
+# Last updated: 2024-01-01
+# Source: CVE databases, security advisories
+
+# Example vulnerable packages (replace with actual vulnerable packages)
+# openssl-1.0.2
+# nodejs-12.x
+# python-2.7
+# apache-2.2
+# nginx-1.14
+
+# Note: This is a template file. In a real environment, this would be
+# populated with actual vulnerable packages from security databases
+# and updated regularly through automated processes.

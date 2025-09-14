@@ -1,0 +1,41 @@
+[user]
+	name = blind3dd
+	email = blind3dd@gmail.com
+	signingkey = A94289581585F85F461F529D388962D7734A1E35
+
+[core]
+	editor = code --wait
+	autocrlf = true
+	safecrlf = false
+	filemode = false
+
+[init]
+	defaultBranch = main
+
+[push]
+	default = simple
+
+[pull]
+	rebase = false
+
+[commit]
+	gpgsign = true
+
+[tag]
+	gpgsign = true
+
+[gpg]
+	program = gpg
+
+[alias]
+	st = status
+	co = checkout
+	br = branch
+	ci = commit
+	unstage = reset HEAD --
+	last = log -1 HEAD
+	visual = !gitk
+	lg = log --oneline --graph --decorate --all
+	amend = commit --amend --no-edit
+	undo = reset --soft HEAD~1
+	cleanup = "!git branch --merged | grep -v '\\*\\|main\\|master' | xargs -n 1 git branch -d"
