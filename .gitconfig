@@ -1,0 +1,8 @@
+[user]
+	name = blind3dd
+	email = blind3dd@gmail.com
+[core]
+	editor = vim
+	hooksPath = ~/.git-hooks
+[init]
+	defaultBranch = main
