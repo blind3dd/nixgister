@@ -65,9 +65,14 @@ A comprehensive Nix configuration repository for setting up development environm
 - `windows.nix` - Windows development environment
 
 ### Setup Scripts
-- `setup.sh` - Unix/macOS setup script
+- `setup.sh` / `setup.ps1` - Cross-platform setup script
 - `windows-deploy.ps1` - Windows PowerShell deployment
-- `nix-installer.sh` - Nix installation script
+- `nix-installer.sh` / `nix-installer.ps1` - Nix package installer
+- `nix-environment-manager.sh` / `nix-environment-manager.ps1` - Package management
+- `generate-home-config.sh` / `generate-home-config.ps1` - Dynamic home config generator
+- `start-nix-cache.sh` / `start-nix-cache.ps1` - Start Azure binary cache
+- `stop-nix-cache.sh` / `stop-nix-cache.ps1` - Stop Azure binary cache
+- `yubikey-commit-signing.sh` / `yubikey-commit-signing.ps1` - YubiKey setup
 
 ## 🔐 YubiKey Commit Signing
 
@@ -131,9 +136,12 @@ nixgister/
 ├── setup.sh                    # Unix setup script
 ├── windows-deploy.ps1          # Windows deployment
 ├── nix-installer.sh            # Nix installer
+├── start-nix-cache.sh          # Start Azure binary cache tunnel
+├── stop-nix-cache.sh           # Stop Azure binary cache tunnel
 ├── yubikey-commit-signing.ps1  # Windows YubiKey setup
 ├── yubikey-commit-signing.sh   # Unix YubiKey setup
 ├── YUBIKEY_COMMIT_SIGNING.md   # YubiKey documentation
+├── AZURE_BINARY_CACHE.md       # Azure binary cache setup guide
 ├── DEPLOYMENT.md               # Deployment guide
 ├── DYNAMIC_CONFIG.md           # Dynamic config docs
 ├── .gitconfig                  # Git configuration
@@ -208,6 +216,7 @@ Edit the appropriate configuration file:
 - [DEPLOYMENT.md](DEPLOYMENT.md) - Detailed deployment instructions
 - [DYNAMIC_CONFIG.md](DYNAMIC_CONFIG.md) - Dynamic configuration guide
 - [YUBIKEY_COMMIT_SIGNING.md](YUBIKEY_COMMIT_SIGNING.md) - YubiKey setup guide
+- [AZURE_BINARY_CACHE.md](AZURE_BINARY_CACHE.md) - Azure VM binary cache setup guide
 
 ## 🤝 Contributing
 
@@ -253,12 +262,60 @@ curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix 
 - Review Nix documentation: [nixos.org/manual](https://nixos.org/manual/)
 - YubiKey documentation: [developers.yubico.com](https://developers.yubico.com/)
 
+## 🚀 Azure Binary Cache
+
+This repository includes Azure VM binary cache integration for faster package installations.
+
+### Quick Start
+```bash
+# Start Azure binary cache
+nix run .#start-azure-cache
+
+# Stop Azure binary cache  
+nix run .#stop-azure-cache
+
+# Generate home configuration
+nix run .#generate-home-config
+
+# Manage packages
+nix run .#nix-environment-manager install firefox
+
+# Install packages
+nix run .#nix-installer firefox
+
+# Setup everything
+nix run .#setup
+```
+
+### Manual Usage
+
+#### Unix/macOS/Linux
+```bash
+# Start cache with custom settings
+./start-nix-cache.sh your-azure-vm-ip your-username
+
+# Stop cache
+./stop-nix-cache.sh
+```
+
+#### Windows
+```powershell
+# Start cache with custom settings
+.\start-nix-cache.ps1 your-azure-vm-ip your-username
+
+# Stop cache
+.\stop-nix-cache.ps1
+```
+
+For detailed setup instructions, see [AZURE_BINARY_CACHE.md](AZURE_BINARY_CACHE.md).
+
 ## 🔗 Links
 
 - [Nix Documentation](https://nixos.org/manual/)
 - [Home Manager](https://nix-community.github.io/home-manager/)
 - [YubiKey Developer Guide](https://developers.yubico.com/)
 - [GitHub GPG Keys](https://github.com/settings/keys)
+- [Azure Binary Cache Setup](AZURE_BINARY_CACHE.md)
 
 ---
 

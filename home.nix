@@ -229,40 +229,51 @@
     '';
   };
 
-  # Packages to install
+  # Packages to install - based on current nix profile
   home.packages = with pkgs; [
-    # YubiKey tools
+    # Cloud CLI tools
+    awscli2
+    azure-cli
+    google-cloud-sdk
+    ibmcloud-cli
+    
+    # Kubernetes and container tools
+    kubectl
+    kind
+    k3d
+    minikube
+    cilium-cli
+    hubble
+    istioctl
+    clusterctl
+    
+    # Container runtimes
+    docker
+    podman
+    colima
+    qemu
+    libvirt
+    vfkit
+    
+    # Networking and security
+    tailscale
+    wireguard-tools
     yubikey-manager
-    yubikey-personalization
-    yubico-piv-tool
-    
-    # Security tools
     gnupg
-    pass
-    age
-    sops
-    
-    # Development tools
-    git
-    gitAndTools.gh
-    gitAndTools.git-lfs
-    vim
-    neovim
     
     # System utilities
     coreutils
     findutils
-    gnumake
-    curl
-    wget
+    gnugrep
+    gnused
+    gawk
     jq
-    yq-go
+    wget
+    hello
     
-    # Development languages
-    nodejs
+    # Development tools
+    git
     python3
-    rustc
-    cargo
   ];
 
   # XDG directories - dynamically set based on home directory

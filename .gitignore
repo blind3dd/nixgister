@@ -1,0 +1,98 @@
+# Nix build artifacts
+/nix
+result
+result-*
+
+# Nix environment manager runtime data
+.nix-manager/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+.classpath
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# User-specific files
+*.local
+.env
+.env.local
+
+# GPG keys and sensitive data
+*.asc
+*.gpg
+*.key
+*.pem
+*.p12
+*.pfx
+yubikey-*.txt
+yubikey-*.asc
+
+# SSH keys
+id_rsa*
+id_ed25519*
+known_hosts
+
+# Azure cache runtime files
+azure-cache-*.log
+ssh-tunnel-*.pid
+
+# Home Manager generations
+/home-manager-generations/
+
+# Nix profile generations
+/nix/var/nix/profiles/per-user/*/profile-*-link

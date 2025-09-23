@@ -1,4 +1,4 @@
-# Quick Start Guide - Nix Environment Manager
+./# Quick Start Guide - Nix Environment Manager
 
 ## 🚀 Get Started in 5 Minutes
 

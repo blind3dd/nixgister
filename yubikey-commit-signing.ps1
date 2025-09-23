@@ -1,4 +1,4 @@
-# YubiKey Commit Signing Setup Script for Windows
+wn ~/# YubiKey Commit Signing Setup Script for Windows
 # This script generates a GPG key on YubiKey for commit signing
 # Works on Windows PowerShell and Windows Terminal
 
@@ -46,15 +46,15 @@ function Get-UserInput {
     )
     
     if ($Default) {
-        $input = Read-Host "$Prompt [$Default]"
-        if ([string]::IsNullOrEmpty($input)) {
-            $input = $Default
+        $userInput = Read-Host "$Prompt [$Default]"
+        if ([string]::IsNullOrEmpty($userInput)) {
+            $userInput = $Default
         }
     } else {
-        $input = Read-Host $Prompt
+        $userInput = Read-Host $Prompt
     }
     
-    Set-Variable -Name $VariableName -Value $input -Scope Script
+    Set-Variable -Name $VariableName -Value $userInput -Scope Script
 }
 
 # Function to prompt for password (hidden input)

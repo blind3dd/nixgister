@@ -1,5 +1,5 @@
 {
-  description = "Secure macOS/Linux configuration with YubiKey git hooks";
+  description = "Secure macOS/Linux configuration with YubiKey git hooks and binary cache for nix";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -156,6 +156,7 @@
             program = "${pkgs.writeShellScript "deploy-home" ''
               set -e
               echo "🏠 Deploying Home Manager configuration..."
+              # Use modern home-manager with flakes
               nix run nixpkgs#home-manager -- switch --flake .#secure-user
               echo "✅ Home Manager configuration deployed"
             ''}";
@@ -166,6 +167,7 @@
             program = "${pkgs.writeShellScript "deploy-darwin" ''
               set -e
               echo "🍎 Deploying macOS configuration..."
+              # Use modern nix-darwin with flakes
               nix run nixpkgs#nix-darwin -- switch --flake .#secure-darwin
               echo "✅ macOS configuration deployed"
             ''}";
@@ -211,10 +213,16 @@
               # Create git hooks directory
               mkdir -p ~/.git-hooks
               
-              # Copy hooks from flake
-              cp ${./.git-hooks/pre-commit} ~/.git-hooks/pre-commit
-              cp ${./.git-hooks/commit-msg} ~/.git-hooks/commit-msg
-              cp ${./.git-hooks/post-commit} ~/.git-hooks/post-commit
+              # Copy hooks from flake if they exist
+              if [ -f ${./.git-hooks/pre-commit} ]; then
+                cp ${./.git-hooks/pre-commit} ~/.git-hooks/pre-commit
+              fi
+              if [ -f ${./.git-hooks/commit-msg} ]; then
+                cp ${./.git-hooks/commit-msg} ~/.git-hooks/commit-msg
+              fi
+              if [ -f ${./.git-hooks/post-commit} ]; then
+                cp ${./.git-hooks/post-commit} ~/.git-hooks/post-commit
+              fi
               
               # Make executable
               chmod +x ~/.git-hooks/*
@@ -241,6 +249,168 @@
               else
                 echo "Linux/macOS detected. Running bash script..."
                 ${./yubikey-commit-signing.sh}
+              fi
+            ''}";
+          };
+          
+          start-azure-cache = {
+            type = "app";
+            program = "${pkgs.writeShellScript "start-azure-cache" ''
+              set -e
+              echo "🚀 Starting Azure Binary Cache..."
+              
+              # Detect operating system
+              if [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] || [[ -n "$WINDIR" ]]; then
+                echo "Windows detected. Running PowerShell script..."
+                if [ -f ${./start-nix-cache.ps1} ]; then
+                  powershell.exe -ExecutionPolicy Bypass -File ${./start-nix-cache.ps1}
+                else
+                  echo "❌ start-nix-cache.ps1 not found"
+                  exit 1
+                fi
+              else
+                echo "Unix/macOS/Linux detected. Running bash script..."
+                if [ -f ${./start-nix-cache.sh} ]; then
+                  ${./start-nix-cache.sh}
+                else
+                  echo "❌ start-nix-cache.sh not found"
+                  exit 1
+                fi
+              fi
+            ''}";
+          };
+          
+          stop-azure-cache = {
+            type = "app";
+            program = "${pkgs.writeShellScript "stop-azure-cache" ''
+              set -e
+              echo "🛑 Stopping Azure Binary Cache..."
+              
+              # Detect operating system
+              if [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] || [[ -n "$WINDIR" ]]; then
+                echo "Windows detected. Running PowerShell script..."
+                if [ -f ${./stop-nix-cache.ps1} ]; then
+                  powershell.exe -ExecutionPolicy Bypass -File ${./stop-nix-cache.ps1}
+                else
+                  echo "❌ stop-nix-cache.ps1 not found"
+                  exit 1
+                fi
+              else
+                echo "Unix/macOS/Linux detected. Running bash script..."
+                if [ -f ${./stop-nix-cache.sh} ]; then
+                  ${./stop-nix-cache.sh}
+                else
+                  echo "❌ stop-nix-cache.sh not found"
+                  exit 1
+                fi
+              fi
+            ''}";
+          };
+          
+          generate-home-config = {
+            type = "app";
+            program = "${pkgs.writeShellScript "generate-home-config" ''
+              set -e
+              echo "🔧 Generating Home Manager Configuration..."
+              
+              # Detect operating system
+              if [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] || [[ -n "$WINDIR" ]]; then
+                echo "Windows detected. Running PowerShell script..."
+                if [ -f ${./generate-home-config.ps1} ]; then
+                  powershell.exe -ExecutionPolicy Bypass -File ${./generate-home-config.ps1} "$@"
+                else
+                  echo "❌ generate-home-config.ps1 not found"
+                  exit 1
+                fi
+              else
+                echo "Unix/macOS/Linux detected. Running bash script..."
+                if [ -f ${./generate-home-config.sh} ]; then
+                  ${./generate-home-config.sh} "$@"
+                else
+                  echo "❌ generate-home-config.sh not found"
+                  exit 1
+                fi
+              fi
+            ''}";
+          };
+          
+          nix-environment-manager = {
+            type = "app";
+            program = "${pkgs.writeShellScript "nix-environment-manager" ''
+              set -e
+              echo "🔧 Nix Environment Manager..."
+              
+              # Detect operating system
+              if [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] || [[ -n "$WINDIR" ]]; then
+                echo "Windows detected. Running PowerShell script..."
+                if [ -f ${./nix-environment-manager.ps1} ]; then
+                  powershell.exe -ExecutionPolicy Bypass -File ${./nix-environment-manager.ps1} "$@"
+                else
+                  echo "❌ nix-environment-manager.ps1 not found"
+                  exit 1
+                fi
+              else
+                echo "Unix/macOS/Linux detected. Running bash script..."
+                if [ -f ${./nix-environment-manager.sh} ]; then
+                  ${./nix-environment-manager.sh} "$@"
+                else
+                  echo "❌ nix-environment-manager.sh not found"
+                  exit 1
+                fi
+              fi
+            ''}";
+          };
+          
+          nix-installer = {
+            type = "app";
+            program = "${pkgs.writeShellScript "nix-installer" ''
+              set -e
+              echo "📦 Nix Package Installer..."
+              
+              # Detect operating system
+              if [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] || [[ -n "$WINDIR" ]]; then
+                echo "Windows detected. Running PowerShell script..."
+                if [ -f ${./nix-installer.ps1} ]; then
+                  powershell.exe -ExecutionPolicy Bypass -File ${./nix-installer.ps1} "$@"
+                else
+                  echo "❌ nix-installer.ps1 not found"
+                  exit 1
+                fi
+              else
+                echo "Unix/macOS/Linux detected. Running bash script..."
+                if [ -f ${./nix-installer.sh} ]; then
+                  ${./nix-installer.sh} "$@"
+                else
+                  echo "❌ nix-installer.sh not found"
+                  exit 1
+                fi
+              fi
+            ''}";
+          };
+          
+          setup = {
+            type = "app";
+            program = "${pkgs.writeShellScript "setup" ''
+              set -e
+              echo "🚀 NixGister Setup..."
+              
+              # Detect operating system
+              if [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] || [[ -n "$WINDIR" ]]; then
+                echo "Windows detected. Running PowerShell script..."
+                if [ -f ${./setup.ps1} ]; then
+                  powershell.exe -ExecutionPolicy Bypass -File ${./setup.ps1} "$@"
+                else
+                  echo "❌ setup.ps1 not found"
+                  exit 1
+                fi
+              else
+                echo "Unix/macOS/Linux detected. Running bash script..."
+                if [ -f ${./setup.sh} ]; then
+                  ${./setup.sh} "$@"
+                else
+                  echo "❌ setup.sh not found"
+                  exit 1
+                fi
               fi
             ''}";
           };

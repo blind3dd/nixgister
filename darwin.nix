@@ -135,6 +135,9 @@
     settings = {
       auto-optimise-store = true;
       experimental-features = [ "nix-command" "flakes" ];
+      # Azure binary cache configuration (will be set by start-nix-cache.sh)
+      # substituters = [ "https://cache.nixos.org" ];
+      # trusted-substituters = [ ];
     };
     gc = {
       automatic = true;

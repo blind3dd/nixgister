@@ -18,11 +18,6 @@ BACKUP_DIR="${CONFIG_DIR}/backups"
 CACHE_DIR="${CONFIG_DIR}/cache"
 SECURITY_DIR="${CONFIG_DIR}/security"
 
-# File descriptors for logging
-exec 3>&1  # log_info
-exec 4>&1  # log_debug  
-exec 5>&1  # log_trace
-
 # Logging levels
 LOG_LEVEL_INFO=1
 LOG_LEVEL_DEBUG=2
@@ -30,6 +25,48 @@ LOG_LEVEL_TRACE=3
 
 # Current log level (can be overridden with --log-level)
 CURRENT_LOG_LEVEL=${LOG_LEVEL_INFO}
+
+# Enhanced file descriptors for logging
+# Create log files and set up file descriptors
+setup_logging() {
+    # Ensure log directory exists
+    mkdir -p "${LOG_DIR}"
+    
+    # Create log files if they don't exist
+    touch "${LOG_DIR}/info.log" "${LOG_DIR}/debug.log" "${LOG_DIR}/trace.log" \
+          "${LOG_DIR}/warn.log" "${LOG_DIR}/error.log" "${LOG_DIR}/success.log" \
+          "${LOG_DIR}/other.log" "${LOG_DIR}/nix-manager.log"
+    
+    # Set up file descriptors
+    # FD 3: INFO level (always visible)
+    exec 3>&1
+    
+    # FD 4: DEBUG level (only when debug enabled)
+    if [[ $CURRENT_LOG_LEVEL -ge $LOG_LEVEL_DEBUG ]]; then
+        exec 4>&1
+    else
+        exec 4>>"${LOG_DIR}/debug.log"
+    fi
+    
+    # FD 5: TRACE level (only when trace enabled)
+    if [[ $CURRENT_LOG_LEVEL -ge $LOG_LEVEL_TRACE ]]; then
+        exec 5>&1
+    else
+        exec 5>>"${LOG_DIR}/trace.log"
+    fi
+    
+    # FD 6: WARN level (always visible)
+    exec 6>&1
+    
+    # FD 7: ERROR level (always visible)
+    exec 7>&1
+    
+    # FD 8: SUCCESS level (always visible)
+    exec 8>&1
+}
+
+# Initialize logging
+setup_logging
 
 # Colors for output
 RED='\033[0;31m'
@@ -61,42 +98,143 @@ init_directories() {
     mkdir -p "${CONFIG_DIR}" "${LOG_DIR}" "${BACKUP_DIR}" "${CACHE_DIR}" "${SECURITY_DIR}"
 }
 
-# Logging function
+# Enhanced logging function with custom file descriptors
 log() {
     local level=$1
     shift
     local message="$*"
     local timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+    local log_file="${LOG_DIR}/nix-manager.log"
+    local level_file=""
     
+    # Determine which file descriptor and log file to use
     case $level in
         "INFO")
             if [[ $CURRENT_LOG_LEVEL -ge $LOG_LEVEL_INFO ]]; then
                 echo -e "${GREEN}[INFO]${NC} ${timestamp} - ${message}" >&3
+                level_file="${LOG_DIR}/info.log"
             fi
             ;;
         "DEBUG")
             if [[ $CURRENT_LOG_LEVEL -ge $LOG_LEVEL_DEBUG ]]; then
                 echo -e "${BLUE}[DEBUG]${NC} ${timestamp} - ${message}" >&4
+                level_file="${LOG_DIR}/debug.log"
             fi
             ;;
         "TRACE")
             if [[ $CURRENT_LOG_LEVEL -ge $LOG_LEVEL_TRACE ]]; then
                 echo -e "${PURPLE}[TRACE]${NC} ${timestamp} - ${message}" >&5
+                level_file="${LOG_DIR}/trace.log"
             fi
             ;;
         "WARN")
-            echo -e "${YELLOW}[WARN]${NC} ${timestamp} - ${message}" >&3
+            echo -e "${YELLOW}[WARN]${NC} ${timestamp} - ${message}" >&6
+            level_file="${LOG_DIR}/warn.log"
             ;;
         "ERROR")
-            echo -e "${RED}[ERROR]${NC} ${timestamp} - ${message}" >&3
+            echo -e "${RED}[ERROR]${NC} ${timestamp} - ${message}" >&7
+            level_file="${LOG_DIR}/error.log"
             ;;
         "SUCCESS")
-            echo -e "${GREEN}[SUCCESS]${NC} ${timestamp} - ${message}" >&3
+            echo -e "${GREEN}[SUCCESS]${NC} ${timestamp} - ${message}" >&8
+            level_file="${LOG_DIR}/success.log"
+            ;;
+        *)
+            echo -e "${WHITE}[${level}]${NC} ${timestamp} - ${message}" >&3
+            level_file="${LOG_DIR}/other.log"
             ;;
     esac
     
-    # Also log to file
-    echo "${timestamp} [${level}] ${message}" >> "${LOG_DIR}/nix-manager.log"
+    # Log to main log file
+    echo "${timestamp} [${level}] ${message}" >> "${log_file}"
+    
+    # Log to level-specific file if enabled
+    if [[ -n "${level_file}" ]]; then
+        echo "${timestamp} [${level}] ${message}" >> "${level_file}"
+    fi
+    
+    # Log to system journal if available (Linux)
+    if command -v logger &> /dev/null; then
+        local level_lower=$(echo "${level}" | tr '[:upper:]' '[:lower:]')
+        logger -t "nix-manager" -p "user.${level_lower}" "${message}" 2>/dev/null || true
+    fi
+}
+
+# Convenience functions for different log levels
+log_info() {
+    log "INFO" "$@"
+}
+
+log_debug() {
+    log "DEBUG" "$@"
+}
+
+log_trace() {
+    log "TRACE" "$@"
+}
+
+log_warn() {
+    log "WARN" "$@"
+}
+
+log_error() {
+    log "ERROR" "$@"
+}
+
+log_success() {
+    log "SUCCESS" "$@"
+}
+
+# Function to change log level dynamically
+set_log_level() {
+    local new_level=$1
+    
+    case $new_level in
+        "info"|"INFO"|1)
+            CURRENT_LOG_LEVEL=$LOG_LEVEL_INFO
+            ;;
+        "debug"|"DEBUG"|2)
+            CURRENT_LOG_LEVEL=$LOG_LEVEL_DEBUG
+            ;;
+        "trace"|"TRACE"|3)
+            CURRENT_LOG_LEVEL=$LOG_LEVEL_TRACE
+            ;;
+        *)
+            log_error "Invalid log level: $new_level"
+            return 1
+            ;;
+    esac
+    
+    # Reconfigure file descriptors based on new log level
+    if [[ $CURRENT_LOG_LEVEL -ge $LOG_LEVEL_DEBUG ]]; then
+        exec 4>&1
+    else
+        exec 4>>"${LOG_DIR}/debug.log"
+    fi
+    
+    if [[ $CURRENT_LOG_LEVEL -ge $LOG_LEVEL_TRACE ]]; then
+        exec 5>&1
+    else
+        exec 5>>"${LOG_DIR}/trace.log"
+    fi
+    
+    log_info "Log level changed to: $new_level"
+}
+
+# Function to show current logging configuration
+show_logging_config() {
+    log_info "Current logging configuration:"
+    echo "  Log Level: $CURRENT_LOG_LEVEL"
+    echo "  Log Directory: $LOG_DIR"
+    echo "  File Descriptors:"
+    echo "    FD 3 (INFO): $(ls -la /proc/$$/fd/3 2>/dev/null || echo 'Not available')"
+    echo "    FD 4 (DEBUG): $(ls -la /proc/$$/fd/4 2>/dev/null || echo 'Not available')"
+    echo "    FD 5 (TRACE): $(ls -la /proc/$$/fd/5 2>/dev/null || echo 'Not available')"
+    echo "    FD 6 (WARN): $(ls -la /proc/$$/fd/6 2>/dev/null || echo 'Not available')"
+    echo "    FD 7 (ERROR): $(ls -la /proc/$$/fd/7 2>/dev/null || echo 'Not available')"
+    echo "    FD 8 (SUCCESS): $(ls -la /proc/$$/fd/8 2>/dev/null || echo 'Not available')"
+    echo "  Log Files:"
+    ls -la "${LOG_DIR}"/*.log 2>/dev/null || echo "    No log files found"
 }
 
 # Security functions
@@ -715,6 +853,8 @@ COMMANDS:
     channels                                     List available channels
     update-channel <channel>                     Update a channel
     k8s-operator                                 Generate Kubernetes operator
+    log-config                                   Show logging configuration
+    set-log-level <level>                        Set log level (info|debug|trace)
 
 OPTIONS:
     --log-level <level>                          Set log level (info|debug|trace)
@@ -877,6 +1017,17 @@ main() {
                 exit 1
             fi
             update_channel "${args[0]}"
+            ;;
+        "log-config")
+            show_logging_config
+            ;;
+        "set-log-level")
+            if [[ ${#args[@]} -lt 1 ]]; then
+                log "ERROR" "Log level required"
+                usage
+                exit 1
+            fi
+            set_log_level "${args[0]}"
             ;;
         "")
             log "ERROR" "No command specified"

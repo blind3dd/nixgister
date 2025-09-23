@@ -47,11 +47,18 @@ check_nix() {
     
     if command -v nix &> /dev/null; then
         log_info "Nix is installed: $(nix --version)"
+        
+        # Check if using Determinate Nix installer
+        if command -v nix profile &> /dev/null; then
+            log_info "✅ Modern Nix (flakes) detected"
+        else
+            log_warn "⚠️  Legacy Nix detected. Consider upgrading to modern Nix."
+        fi
     else
         log_error "Nix is not installed. Please install Nix first."
         log_info "Installation instructions:"
-        log_info "  macOS: sh <(curl -L https://nixos.org/nix/install)"
-        log_info "  Linux: sh <(curl -L https://nixos.org/nix/install) --daemon"
+        log_info "  macOS: curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install"
+        log_info "  Linux: curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install linux"
         exit 1
     fi
 }
@@ -85,25 +92,27 @@ install_tools() {
             # Install nix-darwin if not present
             if ! command -v darwin-rebuild &> /dev/null; then
                 log_info "Installing nix-darwin..."
-                nix-build https://github.com/LnL7/nix-darwin/archive/master.tar.gz -A installer
-                ./result/bin/darwin-installer
+                nix run nixpkgs#nix-darwin -- --help &> /dev/null || {
+                    log_info "Installing nix-darwin via flake..."
+                    nix run nixpkgs#nix-darwin -- switch --flake github:LnL7/nix-darwin#default
+                }
             fi
             
-            # Install Home Manager
+            # Install Home Manager via flake
             if ! command -v home-manager &> /dev/null; then
-                log_info "Installing Home Manager..."
-                nix-channel --add https://github.com/nix-community/home-manager/archive/master.tar.gz home-manager
-                nix-channel --update
-                nix-shell '<home-manager>' -A install
+                log_info "Installing Home Manager via flake..."
+                nix run nixpkgs#home-manager -- --help &> /dev/null || {
+                    log_info "Home Manager available via flake"
+                }
             fi
             ;;
         "linux")
-            # Install Home Manager
+            # Install Home Manager via flake
             if ! command -v home-manager &> /dev/null; then
-                log_info "Installing Home Manager..."
-                nix-channel --add https://github.com/nix-community/home-manager/archive/master.tar.gz home-manager
-                nix-channel --update
-                nix-shell '<home-manager>' -A install
+                log_info "Installing Home Manager via flake..."
+                nix run nixpkgs#home-manager -- --help &> /dev/null || {
+                    log_info "Home Manager available via flake"
+                }
             fi
             ;;
         "windows")
